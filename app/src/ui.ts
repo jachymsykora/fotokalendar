@@ -36,11 +36,13 @@ export function modal(
     const dlg = h('dialog', { class: opts.wide ? 'modal wide' : 'modal' });
     const footer = h('div', { class: 'modal-buttons' });
     let pending = false;
+    let closing = false; // true only when attempt() closes the dialog
     const attempt = async (value: string) => {
       if (pending) return;
       pending = true;
       try {
         if (opts.validate && !(await opts.validate(value))) return;
+        closing = true;
         dlg.close(value);
       } finally {
         pending = false;
@@ -49,14 +51,26 @@ export function modal(
     for (const b of buttons)
       footer.append(h('button', { type: 'button', class: b.kind ?? 'plain', onclick: () => attempt(b.value) }, b.label));
     const escValue = buttons.some((b) => b.value === 'cancel') ? 'cancel' : '';
+    // Esc: with focus inside the dialog we see the key; otherwise the browser sends 'cancel'. Both go to attempt().
     dlg.addEventListener('keydown', (e) => {
       if (e.key !== 'Escape' || dlg.querySelector(':popover-open')) return; // an open date popup closes first
       e.preventDefault();
       void attempt(escValue);
     });
-    dlg.addEventListener('cancel', (e) => e.preventDefault()); // closing only through attempt()
+    dlg.addEventListener('cancel', (e) => {
+      if (!e.cancelable) return; // the browser closes anyway; the 'close' handler below reopens and asks
+      e.preventDefault();
+      void attempt(escValue);
+    });
     dlg.append(h('h2', {}, title), h('div', { class: 'modal-body' }, body), footer);
     dlg.addEventListener('close', () => {
+      // The browser may force-close after repeated Esc presses; with a check (validate) the dialog
+      // reopens and asks, instead of silently dropping what was entered.
+      if (!closing && opts.validate) {
+        dlg.showModal();
+        void attempt(escValue);
+        return;
+      }
       resolve(dlg.returnValue);
       dlg.remove();
     });

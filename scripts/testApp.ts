@@ -397,6 +397,7 @@ async function main() {
   const asked = await discard.waitFor({ timeout: 3000 }).then(() => true, () => false);
   await discard.getByRole('button', { name: 'Zpět k úpravám' }).click();
   const stillOpen = await dlg.locator('.event-editor').isVisible();
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur()); // Esc with focus outside the dialog
   await page.keyboard.press('Escape');
   const askedEsc = await discard.waitFor({ timeout: 3000 }).then(() => true, () => false);
   await discard.getByRole('button', { name: 'Zahodit změny' }).click();
