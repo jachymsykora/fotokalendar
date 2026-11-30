@@ -1,0 +1,9 @@
+node_modules/
+dist/
+out/
+.claude/settings.local.json
+
+# not published: dad's original template and the texts collected from kalendar.beda.cz (test reference only)
+kalendář.gif
+data/reference/
+data/sources/
